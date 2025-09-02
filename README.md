@@ -2,6 +2,15 @@
 
 A comprehensive Hotel Property Management System built with Node.js, TypeScript, Express, and Prisma. This system provides complete hotel operation management including reservations, guest management, room management, billing (folio system), cash session management, and real-time analytics.
 
+## 🚀 Recent Updates
+
+### ✨ Latest Features (Current Version)
+- **🔧 Enhanced Testing Suite** - Comprehensive tests for folio and cash session management
+- **📖 Complete API Documentation** - Interactive Swagger/OpenAPI docs at `/api-docs/`
+- **🧪 Advanced Test Coverage** - Automated testing for all new implementations
+- **📚 Testing Documentation** - Complete API testing guide and procedures
+- **🔄 Git Workflow** - Proper version control with detailed commit history
+
 ## 🚀 Features
 
 ### Core Functionality
@@ -121,6 +130,18 @@ npm run test:watch
 
 # Run tests with coverage
 npm run test:coverage
+
+# Run specific test suites
+npm test -- tests/controllers/folio.test.ts
+npm test -- tests/controllers/cashSession.test.ts
+npm test -- tests/controllers/swagger.test.ts
+```
+
+### API Documentation
+```bash
+# View interactive API documentation
+# After starting the server, visit:
+http://localhost:3002/api-docs/
 ```
 
 ## 📚 API Documentation
@@ -257,6 +278,19 @@ backend/
 │   ├── schema.prisma
 │   └── migrations/
 ├── tests/
+│   ├── controllers/
+│   │   ├── auth.test.ts
+│   │   ├── rooms.test.ts
+│   │   ├── guests.test.ts
+│   │   ├── reservations.test.ts
+│   │   ├── dashboard.test.ts
+│   │   ├── folio.test.ts
+│   │   ├── cashSession.test.ts
+│   │   └── swagger.test.ts
+│   ├── middleware/
+│   ├── utils/
+│   ├── setup.ts
+│   └── testUtils.ts
 ├── package.json
 ├── tsconfig.json
 └── .env
