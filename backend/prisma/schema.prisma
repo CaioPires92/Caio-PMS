@@ -1,0 +1,337 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Hotel {
+  id        String   @id @default(cuid())
+  name      String
+  address   String?
+  phone     String?
+  email     String?
+  settings  Json?    // Store hotel-specific configurations
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  rooms     Room[]
+  users     User[]
+  ratePlans RatePlan[]
+  companies Company[]
+  products  Product[]
+
+  @@map("hotels")
+}
+
+model Room {
+  id          String      @id @default(cuid())
+  hotelId     String
+  number      String      // Room number (e.g., "101", "A-5")
+  name        String?     // Optional room name
+  category    RoomCategory
+  maxOccupancy Int        @default(2)
+  description String?
+  photos      String[]    // Array of photo URLs
+  amenities   String[]    // Array of amenities
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  hotel        Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+  roomBlocks   RoomBlock[]
+
+  @@unique([hotelId, number])
+  @@map("rooms")
+}
+
+model Guest {
+  id          String    @id @default(cuid())
+  fullName    String
+  email       String?
+  cpf         String?   @unique
+  rg          String?
+  passport    String?
+  birthDate   DateTime?
+  gender      Gender?
+  phone       String?
+  address     String?
+  photoUrl    String?
+  companyId   String?
+  preferences Json?     // Store guest preferences as JSON
+  notes       String?   // Internal staff notes
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  company      Company?      @relation(fields: [companyId], references: [id])
+  reservations Reservation[]
+
+  @@map("guests")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  hotelId   String
+  name      String
+  cnpj      String?  @unique
+  email     String?
+  phone     String?
+  address   String?
+  contact   String?  // Contact person name
+  notes     String?
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  hotel  Hotel   @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  guests Guest[]
+
+  @@map("companies")
+}
+
+model Reservation {
+  id               String            @id @default(cuid())
+  confirmationCode String            @unique
+  guestId          String
+  roomId           String
+  ratePlanId       String?
+  checkInDate      DateTime
+  checkOutDate     DateTime
+  adultsCount      Int               @default(1)
+  childrenCount    Int               @default(0)
+  totalAmount      Decimal           @db.Decimal(10, 2)
+  status           ReservationStatus @default(CONFIRMED)
+  salesChannel     SalesChannel      @default(WALK_IN)
+  vehiclePlate     String?
+  observations     String?
+  checkedInAt      DateTime?
+  checkedOutAt     DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  // Relations
+  guest    Guest     @relation(fields: [guestId], references: [id])
+  room     Room      @relation(fields: [roomId], references: [id])
+  ratePlan RatePlan? @relation(fields: [ratePlanId], references: [id])
+  folios   Folio[]
+
+  @@map("reservations")
+}
+
+model RatePlan {
+  id          String   @id @default(cuid())
+  hotelId     String
+  name        String
+  description String?
+  baseRate    Decimal  @db.Decimal(10, 2)
+  category    RoomCategory?
+  validFrom   DateTime?
+  validTo     DateTime?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  hotel        Hotel         @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+
+  @@map("rate_plans")
+}
+
+model Folio {
+  id            String      @id @default(cuid())
+  reservationId String
+  folioNumber   String      @unique
+  status        FolioStatus @default(OPEN)
+  balance       Decimal     @db.Decimal(10, 2) @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  // Relations
+  reservation  Reservation        @relation(fields: [reservationId], references: [id])
+  transactions FolioTransaction[]
+
+  @@map("folios")
+}
+
+model FolioTransaction {
+  id              String            @id @default(cuid())
+  folioId         String
+  productId       String?
+  paymentMethodId String?
+  cashSessionId   String?
+  type            TransactionType
+  amount          Decimal           @db.Decimal(10, 2)
+  quantity        Int               @default(1)
+  description     String
+  transactionDate DateTime          @default(now())
+  createdBy       String
+  createdAt       DateTime          @default(now())
+
+  // Relations
+  folio         Folio          @relation(fields: [folioId], references: [id], onDelete: Cascade)
+  product       Product?       @relation(fields: [productId], references: [id])
+  paymentMethod PaymentMethod? @relation(fields: [paymentMethodId], references: [id])
+  cashSession   CashSession?   @relation(fields: [cashSessionId], references: [id])
+  user          User           @relation(fields: [createdBy], references: [id])
+
+  @@map("folio_transactions")
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  hotelId     String
+  name        String
+  description String?
+  price       Decimal  @db.Decimal(10, 2)
+  category    String   // "minibar", "restaurant", "service", etc.
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  hotel        Hotel              @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  transactions FolioTransaction[]
+
+  @@map("products")
+}
+
+model PaymentMethod {
+  id          String   @id @default(cuid())
+  name        String   // "Cash", "Credit Card", "Debit Card", "PIX", "Corporate"
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  transactions FolioTransaction[]
+
+  @@map("payment_methods")
+}
+
+model CashSession {
+  id            String   @id @default(cuid())
+  userId        String
+  openingAmount Decimal  @db.Decimal(10, 2)
+  closingAmount Decimal? @db.Decimal(10, 2)
+  openedAt      DateTime @default(now())
+  closedAt      DateTime?
+  notes         String?
+
+  // Relations
+  user         User               @relation(fields: [userId], references: [id])
+  transactions FolioTransaction[]
+
+  @@map("cash_sessions")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  hotelId   String
+  email     String   @unique
+  password  String   // Hashed password
+  fullName  String
+  role      UserRole @default(RECEPTIONIST)
+  active    Boolean  @default(true)
+  lastLogin DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  hotel            Hotel              @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  cashSessions     CashSession[]
+  folioTransactions FolioTransaction[]
+
+  @@map("users")
+}
+
+model RoomBlock {
+  id          String          @id @default(cuid())
+  roomId      String
+  startDate   DateTime
+  endDate     DateTime
+  reason      BlockReason
+  description String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  // Relations
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@map("room_blocks")
+}
+
+// Enums
+enum RoomCategory {
+  STANDARD
+  SUPERIOR
+  SUITE
+  CHALET
+  APARTMENT
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum ReservationStatus {
+  PRE_RESERVATION
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+  WAITING_LIST
+}
+
+enum SalesChannel {
+  WALK_IN
+  PHONE
+  WEBSITE
+  BOOKING_COM
+  AIRBNB
+  EXPEDIA
+  CORPORATE
+  AGENT
+  OTHER
+}
+
+enum FolioStatus {
+  OPEN
+  CLOSED
+  TRANSFERRED
+}
+
+enum TransactionType {
+  CHARGE
+  PAYMENT
+  ADJUSTMENT
+  TRANSFER
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  RECEPTIONIST
+  HOUSEKEEPING
+  CASHIER
+}
+
+enum BlockReason {
+  MAINTENANCE
+  OUT_OF_ORDER
+  RENOVATION
+  STAFF_USE
+  OTHER
+}
