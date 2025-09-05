@@ -366,8 +366,19 @@ For support and questions:
 
 ## 🎯 Roadmap
 
+### ✅ **Frontend Implementado (85%)**
+- ✅ **Autenticação** - Login funcional com JWT
+- ✅ **Dashboard completo** - Estatísticas em tempo real e gráficos
+- ✅ **Layout responsivo** - Sidebar e navegação com indicadores ativos
+- ✅ **Gestão de Quartos** - CRUD completo com modal de criação/edição
+- ✅ **Gestão de Hóspedes** - CRUD completo com formulário detalhado
+- ✅ **Gestão de Reservas** - Listagem com filtros e ações (check-in/out)
+- ✅ **Sistema de Folio** - Visualização de faturamento e transações
+- ✅ **Sessões de Caixa** - Controle de caixa para funcionários
+- 🚧 **Modais avançados** - Alguns modais de criação/edição ainda em desenvolvimento
+
 ### Upcoming Features
-- [ ] Frontend React/Next.js application
+- [ ] Modais de criação de reservas e transações
 - [ ] Real-time notifications
 - [ ] Mobile application
 - [ ] Advanced reporting system
