@@ -5,6 +5,7 @@ import { validateCreateGuest } from '../middleware/validation.middleware';
 import { UserRole } from '@prisma/client';
 
 const router = Router();
+const guestsController = new GuestsController();
 
 /**
  * @swagger
@@ -53,7 +54,7 @@ const router = Router();
  *                       items:
  *                         $ref: '#/components/schemas/Guest'
  */
-router.get('/', GuestsController.getAllGuests);
+router.get('/', guestsController.getAllGuests.bind(guestsController));
 
 /**
  * @swagger
@@ -86,9 +87,9 @@ router.get('/', GuestsController.getAllGuests);
  *                       items:
  *                         $ref: '#/components/schemas/Guest'
  */
-router.get('/search', GuestsController.searchGuests);
-router.get('/:id', GuestsController.getGuestById);
-router.get('/:id/history', GuestsController.getGuestHistory);
+router.get('/search', guestsController.searchGuests.bind(guestsController));
+router.get('/:id', guestsController.getGuestById.bind(guestsController));
+router.get('/:id/history', guestsController.getGuestHistory.bind(guestsController));
 
 /**
  * @swagger
@@ -133,17 +134,18 @@ router.get('/:id/history', GuestsController.getGuestHistory);
  *                       $ref: '#/components/schemas/Guest'
  */
 router.post('/', 
-  validateCreateGuest, 
-  GuestsController.createGuest
+  requireRole([UserRole.ADMIN, UserRole.MANAGER, UserRole.RECEPTIONIST]), 
+  validateCreateGuest,
+  guestsController.createGuest.bind(guestsController)
 );
 
 router.put('/:id', 
-  GuestsController.updateGuest
+  guestsController.updateGuest.bind(guestsController)
 );
 
 router.delete('/:id', 
   requireRole([UserRole.ADMIN, UserRole.MANAGER]), 
-  GuestsController.deleteGuest
+  guestsController.deleteGuest.bind(guestsController)
 );
 
 export default router;

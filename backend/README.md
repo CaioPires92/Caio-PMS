@@ -207,6 +207,11 @@ Health check endpoint: `GET /health`
 - Built-in rate limiting (100 requests per 15 minutes per IP)
 - File uploads supported for room photos and documents
 
+## 📚 Documentation
+
+- [Documentação Completa](../DOCUMENTATION.md) - Guia completo do sistema
+- [Handbook Byterover](../BYTEROVER_HANDBOOK.md) - Guia técnico detalhado
+
 ## 🤝 Development
 
 The codebase follows TypeScript best practices with:

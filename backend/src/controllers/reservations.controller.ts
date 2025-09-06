@@ -1,10 +1,16 @@
-import { Response } from 'express';
+import { Request, Response } from 'express';
 import { ReservationService } from '../services/reservation.service';
 import { responseUtil } from '../utils/response.util';
 import { AuthenticatedRequest } from '../types';
+import { ValidationError, NotFoundError, BusinessRuleError } from '../errors/custom-errors';
 
 export class ReservationsController {
-  static async getAllReservations(req: AuthenticatedRequest, res: Response) {
+  private reservationService: ReservationService;
+
+  constructor(reservationService?: ReservationService) {
+    this.reservationService = reservationService || new ReservationService();
+  }
+  async getAllReservations(req: AuthenticatedRequest, res: Response) {
     try {
       const hotelId = req.user!.hotelId;
       const { 
@@ -15,7 +21,7 @@ export class ReservationsController {
         offset = 0 
       } = req.query;
       
-      const result = await ReservationService.getAllReservations(
+      const result = await this.reservationService.getAllReservations(
         hotelId,
         status as string,
         startDate ? new Date(startDate as string) : undefined,
@@ -24,91 +30,91 @@ export class ReservationsController {
         parseInt(offset as string)
       );
       
-      responseUtil.success(res, result);
+      responseUtil.success(res, result, 'Reservations retrieved successfully');
     } catch (error) {
-      responseUtil.error(res, error instanceof Error ? error.message : 'Unknown error');
+      this.handleError(res, error);
     }
   }
 
-  static async getReservationById(req: AuthenticatedRequest, res: Response) {
+  async getReservationById(req: AuthenticatedRequest, res: Response) {
     try {
       const { id } = req.params;
       const hotelId = req.user!.hotelId;
       
-      const reservation = await ReservationService.getReservationById(id, hotelId);
+      const reservation = await this.reservationService.getReservationById(id, hotelId);
       
-      responseUtil.success(res, reservation);
+      responseUtil.success(res, reservation, 'Reservation retrieved successfully');
     } catch (error) {
-      responseUtil.error(res, error instanceof Error ? error.message : 'Unknown error', 404);
+      this.handleError(res, error);
     }
   }
 
-  static async createReservation(req: AuthenticatedRequest, res: Response) {
+  async createReservation(req: AuthenticatedRequest, res: Response) {
     try {
       const hotelId = req.user!.hotelId;
       
-      const reservation = await ReservationService.createReservation(req.body, hotelId);
+      const reservation = await this.reservationService.createReservation(req.body, hotelId);
       
       responseUtil.success(res, reservation, 'Reservation created successfully', 201);
     } catch (error) {
-      responseUtil.error(res, error instanceof Error ? error.message : 'Unknown error', 400);
+      this.handleError(res, error);
     }
   }
 
-  static async updateReservation(req: AuthenticatedRequest, res: Response) {
+  async updateReservation(req: AuthenticatedRequest, res: Response) {
     try {
       const { id } = req.params;
       const hotelId = req.user!.hotelId;
       
-      const reservation = await ReservationService.updateReservation(id, req.body, hotelId);
+      const reservation = await this.reservationService.updateReservation(id, req.body, hotelId);
       
       responseUtil.success(res, reservation, 'Reservation updated successfully');
     } catch (error) {
-      responseUtil.error(res, error instanceof Error ? error.message : 'Unknown error', 400);
+      this.handleError(res, error);
     }
   }
 
-  static async cancelReservation(req: AuthenticatedRequest, res: Response) {
+  async cancelReservation(req: AuthenticatedRequest, res: Response) {
     try {
       const { id } = req.params;
       const hotelId = req.user!.hotelId;
       
-      const reservation = await ReservationService.cancelReservation(id, hotelId);
+      const reservation = await this.reservationService.cancelReservation(id, hotelId);
       
       responseUtil.success(res, reservation, 'Reservation cancelled successfully');
     } catch (error) {
-      responseUtil.error(res, error instanceof Error ? error.message : 'Unknown error', 400);
+      this.handleError(res, error);
     }
   }
 
-  static async checkIn(req: AuthenticatedRequest, res: Response) {
+  async checkIn(req: AuthenticatedRequest, res: Response) {
     try {
       const { id } = req.params;
       const hotelId = req.user!.hotelId;
       const userId = req.user!.userId;
       
-      const result = await ReservationService.checkIn(id, hotelId, userId);
+      const result = await this.reservationService.checkIn(id, hotelId, userId);
       
       responseUtil.success(res, result, 'Guest checked in successfully');
     } catch (error) {
-      responseUtil.error(res, error instanceof Error ? error.message : 'Unknown error', 400);
+      this.handleError(res, error);
     }
   }
 
-  static async checkOut(req: AuthenticatedRequest, res: Response) {
+  async checkOut(req: AuthenticatedRequest, res: Response) {
     try {
       const { id } = req.params;
       const hotelId = req.user!.hotelId;
       
-      const reservation = await ReservationService.checkOut(id, hotelId);
+      const reservation = await this.reservationService.checkOut(id, hotelId);
       
       responseUtil.success(res, reservation, 'Guest checked out successfully');
     } catch (error) {
-      responseUtil.error(res, error instanceof Error ? error.message : 'Unknown error', 400);
+      this.handleError(res, error);
     }
   }
 
-  static async getOccupancyCalendar(req: AuthenticatedRequest, res: Response) {
+  async getOccupancyCalendar(req: AuthenticatedRequest, res: Response) {
     try {
       const hotelId = req.user!.hotelId;
       const { startDate, endDate } = req.query;
@@ -117,15 +123,28 @@ export class ReservationsController {
         return responseUtil.error(res, 'Start date and end date are required', 400);
       }
       
-      const calendar = await ReservationService.getOccupancyCalendar(
+      const calendar = await this.reservationService.getOccupancyCalendar(
         hotelId,
         new Date(startDate as string),
         new Date(endDate as string)
       );
       
-      responseUtil.success(res, calendar);
+      responseUtil.success(res, calendar, 'Occupancy calendar retrieved successfully');
     } catch (error) {
-      responseUtil.error(res, error instanceof Error ? error.message : 'Unknown error');
+      this.handleError(res, error);
+    }
+  }
+
+  // Private method for centralized error handling following DRY principle
+  private handleError(res: Response, error: any) {
+    if (error instanceof ValidationError) {
+      responseUtil.error(res, error.message, 400);
+    } else if (error instanceof NotFoundError) {
+      responseUtil.error(res, error.message, 404);
+    } else if (error instanceof BusinessRuleError) {
+      responseUtil.error(res, error.message, 409);
+    } else {
+      responseUtil.error(res, 'Internal server error', 500);
     }
   }
 }

@@ -4,6 +4,7 @@ import { validateLogin } from '../middleware/validation.middleware';
 import { authMiddleware } from '../middleware/auth.middleware';
 
 const router = Router();
+const authController = new AuthController();
 
 /**
  * @swagger
@@ -68,7 +69,7 @@ const router = Router();
  *               $ref: '#/components/schemas/UnauthorizedError'
  */
 // Public routes
-router.post('/login', validateLogin, AuthController.login);
+router.post('/login', validateLogin, authController.login.bind(authController));
 
 /**
  * @swagger
@@ -116,7 +117,7 @@ router.post('/login', validateLogin, AuthController.login);
  *             schema:
  *               $ref: '#/components/schemas/UnauthorizedError'
  */
-router.post('/refresh', AuthController.refresh);
+router.post('/refresh', authController.refresh.bind(authController));
 
 /**
  * @swagger
@@ -145,7 +146,7 @@ router.post('/refresh', AuthController.refresh);
  *             schema:
  *               $ref: '#/components/schemas/UnauthorizedError'
  */
-router.post('/logout', AuthController.logout);
+router.post('/logout', authController.logout.bind(authController));
 
 // Protected routes
 /**
@@ -176,6 +177,6 @@ router.post('/logout', AuthController.logout);
  *             schema:
  *               $ref: '#/components/schemas/UnauthorizedError'
  */
-router.get('/me', authMiddleware, AuthController.getCurrentUser);
+router.get('/me', authMiddleware, authController.getCurrentUser.bind(authController));
 
 export default router;

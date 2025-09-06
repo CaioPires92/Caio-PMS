@@ -358,6 +358,11 @@ npm start
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
+## 📚 Documentação
+
+- [Documentação Completa](./DOCUMENTATION.md) - Guia completo do sistema
+- [Handbook Byterover](./BYTEROVER_HANDBOOK.md) - Guia técnico detalhado
+
 ## 📞 Support
 
 For support and questions:
